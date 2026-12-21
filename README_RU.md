@@ -180,6 +180,18 @@ one.ablaze.floorp
 ```
 Вы можете менять его в ручную. Но зачем? ¯\_(ツ)_/¯
 
+### Свернутые окна
+В Hyprland нет встроенного сворачивания, поэтому свернутым считается окно на специальном рабочем столе `special:minimized`. Его иконка остается в доке, а точка превращается в черту. При выборе в доке окно переносится на текущий рабочий стол и получает фокус.
+
+Чтобы сворачивать активное окно клавишей, добавьте в `hyprland.conf`:
+```text
+bind = Super, M, movetoworkspacesilent, special:minimized
+```
+или в `hyprland.lua`:
+```lua
+hl.bind("SUPER + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+```
+
 ## Темы
 
 #### Темы находяться в папке `~/.config/hypr-dock/themes/`

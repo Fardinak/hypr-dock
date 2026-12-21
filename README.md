@@ -179,6 +179,18 @@ one.ablaze.floorp
 ```
 You can edit it manually. But why? ¯\_(ツ)_/¯
 
+### Minimized windows
+Hyprland has no native minimize, so a window on the special workspace `special:minimized` counts as minimized. Its icon stays in the dock and its dot becomes a dash. Activating the window from the dock moves it to the current workspace and focuses it.
+
+To minimize the active window with a key, add to `hyprland.conf`:
+```text
+bind = Super, M, movetoworkspacesilent, special:minimized
+```
+or to `hyprland.lua`:
+```lua
+hl.bind("SUPER + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+```
+
 ## Themes
 
 #### Themes are located in `~/.config/hypr-dock/themes/`

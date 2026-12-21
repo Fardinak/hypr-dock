@@ -23,6 +23,10 @@ func Init(appState *state.State) {
 		closewindowHandler(event, appState)
 	}, true)
 
+	ipc.AddEventListener("movewindowv2>>", func(event string) {
+		movewindowHandler(event, appState)
+	}, true)
+
 	ipc.AddEventListener("activespecial", func(event string) {
 		activatespecialHandler(event, appState)
 	}, true)
@@ -62,6 +66,20 @@ func openwindowHandler(event string, appState *state.State) {
 			app.InitNewItemInIPC(windowClient, appState)
 		})
 	}
+}
+
+func movewindowHandler(event string, appState *state.State) {
+	data := eventHandler(event, 3)
+	address := "0x" + strings.TrimSpace(data[0])
+	// Events can arrive out of order, so ask for the current workspace
+	windowClient, err := ipc.SearchClientByAddress(address)
+	if err != nil {
+		appState.GetLogger().Debug("Moved client not found", "address", address, "error", err)
+		return
+	}
+	glib.IdleAdd(func() {
+		app.MoveWindow(windowClient, appState)
+	})
 }
 
 func closewindowHandler(event string, appState *state.State) {

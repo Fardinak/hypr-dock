@@ -1,16 +1,24 @@
 package ipc
 
 import (
+	"errors"
 	"fmt"
 	"log"
+	"strconv"
 	"strings"
 
 	"github.com/goccy/go-json"
 )
 
-// ActivateWindow focuses the window
+// ActivateWindow focuses the window, restoring it first if it is minimized
 func ActivateWindow(client Client) error {
-	err := focusWindow(client.Address)
+	var err error
+	if client.IsMinimized() {
+		err = restoreWindow(client.Address)
+	}
+	if err == nil {
+		err = focusWindow(client.Address)
+	}
 	if err != nil {
 		log.Printf("Failed to activate window %s: %v", client.Address, err)
 	}
@@ -34,6 +42,33 @@ func focusWindow(address string) error {
 		"focuswindow address:"+address,
 		fmt.Sprintf("hl.dsp.focus({ window = %q })", "address:"+address),
 	)
+}
+
+// restoreWindow moves the window to the active normal workspace.
+// It must come before the focus, which would open the special workspace
+func restoreWindow(address string) error {
+	monitors, err := GetMonitors()
+	if err != nil {
+		return err
+	}
+
+	for _, monitor := range monitors {
+		if !monitor.Focused {
+			continue
+		}
+
+		// Named workspaces have a negative id, or none since Hyprland 0.57
+		workspace := strconv.Itoa(monitor.ActiveWorkspace.Id)
+		if monitor.ActiveWorkspace.Id <= 0 {
+			workspace = "name:" + monitor.ActiveWorkspace.Name
+		}
+
+		return dispatch(
+			fmt.Sprintf("movetoworkspacesilent %s,address:%s", workspace, address),
+			fmt.Sprintf("hl.dsp.window.move({ workspace = %q, follow = false, window = %q })", workspace, "address:"+address),
+		)
+	}
+	return errors.New("no focused monitor")
 }
 
 // dispatch runs a dispatcher in the syntax the running config needs:

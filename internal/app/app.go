@@ -120,6 +120,21 @@ func RemoveApp(address string, appState *state.State) {
 	appState.GetWindow().ShowAll()
 }
 
+func MoveWindow(ipcClient ipc.Client, appState *state.State) {
+	item, client, err := appState.GetList().SearchWindow(ipcClient.Address)
+	if err != nil {
+		return
+	}
+
+	wasMinimized := client.IsMinimized()
+	client.Workspace = ipcClient.Workspace
+
+	if client.IsMinimized() != wasMinimized {
+		item.UpdateIndicator()
+		appState.GetWindow().ShowAll()
+	}
+}
+
 func ChangeWindowTitle(address string, title string, appState *state.State) {
 	_, client, err := appState.GetList().SearchWindow(address)
 	if err != nil {
