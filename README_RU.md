@@ -141,6 +141,28 @@ BufferSize = 5
 ShowDelay = 500  # (default 500)
 HideDelay = 350  # (default 350)
 MoveDelay = 100  # (default 100)
+
+[General.launcher]
+# App launcher button at the start of the dock (true, false) (default true)
+Enable = true
+
+# Icon name or path to an image (default view-app-grid-symbolic)
+Icon = view-app-grid-symbolic
+
+# Command to run on click (default auto)
+# "auto" - first installed of walker, fuzzel, rofi, wofi, tofi, nwg-drawer, hyprlauncher
+Command = auto
+
+[General.trash]
+# Trash button at the end of the dock (true, false) (default true)
+Enable = true
+
+# Icon name or path to an image (default user-trash)
+Icon = user-trash
+
+# Command to run on click (default auto)
+# "auto" - first installed of dolphin, nautilus, nemo, thunar, caja, pcmanfm-qt, pcmanfm, xdg-open
+Command = auto
 ```
 #### Если параметр не указан значение будет выставлено по умолчанию
 
@@ -164,6 +186,12 @@ MoveDelay = 100  # (default 100)
 #### Настройки внешнего вида превью происходит через файлы темы
 
 
+
+### General.launcher, General.trash
+Порядок элементов дока: `лаунчер, закрепленные приложения | запущенные незакрепленные приложения | корзина`. Разделитель виден, только если по обе стороны от него что-то есть.
+- `Icon` - имя иконки из темы иконок или полный путь к изображению. Иконки с окончанием `-symbolic` рисуются цветом текста темы
+- `Command` - любая shell-команда. `#` начинает комментарий, поэтому здесь его использовать нельзя
+- При `Command = auto`, если ни один известный лаунчер не установлен, кнопка лаунчера не показывается
 
 ### Заклепленные приложения храняться в файле `~/.local/share/hypr-dock/pinned`
 Для закрепления откройте контестное меню приложения в доке и нажмине `pin`/`unpin`

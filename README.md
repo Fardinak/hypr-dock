@@ -143,6 +143,28 @@ BufferSize = 5
 ShowDelay = 500  # (default 500)
 HideDelay = 350  # (default 350)
 MoveDelay = 100  # (default 100)
+
+[General.launcher]
+# App launcher button at the start of the dock (true, false) (default true)
+Enable = true
+
+# Icon name or path to an image (default view-app-grid-symbolic)
+Icon = view-app-grid-symbolic
+
+# Command to run on click (default auto)
+# "auto" - first installed of walker, fuzzel, rofi, wofi, tofi, nwg-drawer, hyprlauncher
+Command = auto
+
+[General.trash]
+# Trash button at the end of the dock (true, false) (default true)
+Enable = true
+
+# Icon name or path to an image (default user-trash)
+Icon = user-trash
+
+# Command to run on click (default auto)
+# "auto" - first installed of dolphin, nautilus, nemo, thunar, caja, pcmanfm-qt, pcmanfm, xdg-open
+Command = auto
 ```
 #### If a parameter is not specified, the default value will be used
 
@@ -163,6 +185,12 @@ Activates special layer behavior where tiling windows do not overlap the dock
 - `FPS`, `BufferSize` - only used when `Mode = live`
 
 #### Preview appearance settings are configured through theme files
+
+### General.launcher, General.trash
+The dock is laid out as `launcher, pinned apps | running unpinned apps | trash`. A separator is only shown when there is something on both sides of it.
+- `Icon` - an icon name from your icon theme, or a full path to an image. Icons ending in `-symbolic` are drawn in the theme's text color
+- `Command` - any shell command. `#` starts a comment, so it can't be used here
+- With `Command = auto` and no known launcher installed, the launcher button is not shown
 
 ### Pinned applications are stored in `~/.local/share/hypr-dock/pinned`
 To pin/unpin, open the application's context menu in the dock and click `pin`/`unpin`

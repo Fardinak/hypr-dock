@@ -25,9 +25,14 @@ var desktopPlaceholders = map[string]bool{
 func Launch(command string) error {
 	cmd := exec.Command("sh", "-c", command)
 
-	err := cmd.Start()
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("unable to launch %s: %w", command, err)
+	}
 
-	return fmt.Errorf("unable to launch %s: %v", command, err)
+	// Reap the process when it exits
+	go cmd.Wait()
+
+	return nil
 }
 
 func CleanExec(execLine string) (string, error) {

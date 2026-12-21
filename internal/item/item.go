@@ -34,6 +34,9 @@ type Item struct {
 	// the current button press became a drag, its release is not a click
 	Dragged bool
 
+	// OnPinToggle is called after the item is pinned, unpinned or removed by it
+	OnPinToggle func()
+
 	log hclog.Logger
 }
 
@@ -43,49 +46,16 @@ func New(className string, settings *settings.Settings, log hclog.Logger) (*Item
 		log.Error("Error reading desktop file", "error", err)
 	}
 
-	orientation := gtk.ORIENTATION_VERTICAL
-	switch settings.Position {
-	case "left", "right":
-		orientation = gtk.ORIENTATION_HORIZONTAL
-	}
-
-	item, err := gtk.BoxNew(orientation, 0)
+	box, button, indicatorImage, err := NewButton(className, app.GetIcon(), app.GetName(), settings, log)
 	if err != nil {
 		return nil, err
-	}
-
-	indicatorImage, err := indicator.New(0, 0, settings)
-	if err == nil {
-		appendInducator(item, indicatorImage, settings.Position)
-	} else {
-		log.Error("Unable to create windows indicator", "className", className, "error", err)
-	}
-
-	button, err := gtk.ButtonNew()
-	if err == nil {
-		image, err := utils.CreateImage(app.GetIcon(), settings.IconSize)
-		if err == nil {
-			button.SetImage(image)
-		} else {
-			log.Error("Unable to create image", "error", err)
-		}
-
-		button.SetName(className)
-
-		button.SetTooltipText(app.GetName())
-
-		utils.SetCursorPointer(button.ToWidget())
-
-		item.Add(button)
-	} else {
-		log.Error("Unable to create button", "error", err)
 	}
 
 	return &Item{
 		Windows:        map[string]*ipc.Client{},
 		IndicatorImage: indicatorImage,
 		Button:         button,
-		ButtonBox:      item,
+		ButtonBox:      box,
 		App:            app,
 		ClassName:      className,
 
@@ -95,6 +65,47 @@ func New(className string, settings *settings.Settings, log hclog.Logger) (*Item
 
 		log: log,
 	}, nil
+}
+
+// NewButton creates a dock button with an empty windows indicator
+func NewButton(name, icon, tooltip string, settings *settings.Settings, log hclog.Logger) (*gtk.Box, *gtk.Button, *gtk.Image, error) {
+	orientation := gtk.ORIENTATION_VERTICAL
+	switch settings.Position {
+	case "left", "right":
+		orientation = gtk.ORIENTATION_HORIZONTAL
+	}
+
+	box, err := gtk.BoxNew(orientation, 0)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	button, err := gtk.ButtonNew()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	indicatorImage, err := indicator.New(0, 0, settings)
+	if err == nil {
+		appendInducator(box, indicatorImage, settings.Position)
+	} else {
+		log.Error("Unable to create windows indicator", "name", name, "error", err)
+	}
+
+	image, err := utils.CreateButtonImage(icon, settings.IconSize)
+	if err == nil {
+		button.SetImage(image)
+	} else {
+		log.Error("Unable to create image", "error", err)
+	}
+
+	button.SetName(name)
+	button.SetTooltipText(tooltip)
+	utils.SetCursorPointer(button.ToWidget())
+
+	box.Add(button)
+
+	return box, button, indicatorImage, nil
 }
 
 func (i *Item) RemoveWindow(windowAddress string) {
@@ -162,6 +173,10 @@ func (i *Item) TogglePin() {
 	if !pin {
 		*list = append(*list, className)
 		i.log.Trace("Add", className)
+	}
+
+	if i.OnPinToggle != nil {
+		i.OnPinToggle()
 	}
 
 	i.SavePinned()

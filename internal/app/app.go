@@ -7,10 +7,12 @@ import (
 
 	"github.com/gotk3/gotk3/gtk"
 
+	"hypr-dock/internal/action"
 	"hypr-dock/internal/btnctl"
 	"hypr-dock/internal/hypr/hyprOpt"
 	"hypr-dock/internal/item"
 	"hypr-dock/internal/pkg/utils"
+	"hypr-dock/internal/sections"
 	"hypr-dock/internal/state"
 	"hypr-dock/pkg/ipc"
 )
@@ -53,7 +55,16 @@ func BuildApp(appState *state.State) *gtk.Box {
 		itemsBox.SetMarginTop(int(float64(settings.Spacing) * 0.8))
 	}
 
-	appState.SetItemsBox(itemsBox)
+	launcher := action.NewLauncher(settings, log)
+	trash := action.NewTrash(settings, log)
+
+	dockSections, err := sections.New(itemsBox, launcher, trash)
+	if err != nil {
+		log.Error("Unable to create dock sections:", "package", "app", "err", err)
+		os.Exit(2)
+	}
+
+	appState.SetSections(dockSections)
 	if err := btnctl.InitDragStyle(); err != nil {
 		log.Error("Unable to load drag style", "error", err)
 	}
@@ -111,7 +122,18 @@ func InitNewItemInClass(className string, appState *state.State) {
 	btnctl.Dispatch(item, appState)
 	list.Add(className, item)
 
-	appState.GetItemsBox().Add(item.ButtonBox)
+	dockSections := appState.GetSections()
+	dockSections.Place(item.ButtonBox, item.IsPinned())
+
+	item.OnPinToggle = func() {
+		if list.Get(className) == nil {
+			// Unpinned without windows, so it is gone
+			dockSections.Refresh()
+			return
+		}
+		dockSections.Place(item.ButtonBox, item.IsPinned())
+	}
+
 	appState.GetWindow().ShowAll()
 }
 
@@ -126,6 +148,7 @@ func RemoveApp(address string, appState *state.State) {
 
 	if lastWindow && !pin {
 		item.Remove()
+		appState.GetSections().Refresh()
 		return
 	}
 

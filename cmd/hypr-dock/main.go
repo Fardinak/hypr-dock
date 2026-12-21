@@ -15,6 +15,7 @@ import (
 	"hypr-dock/internal/pkg/flags"
 	"hypr-dock/internal/pkg/signals"
 	"hypr-dock/internal/pkg/utils"
+	"hypr-dock/internal/sections"
 	"hypr-dock/internal/settings"
 	"hypr-dock/internal/state"
 )
@@ -61,6 +62,11 @@ func main() {
 
 	layerctl := layering.NewInit(window, settings)
 	appState.SetLayerctl(layerctl)
+
+	err = utils.AddDefaultStyle(sections.DefaultStyle)
+	if err != nil {
+		logger.Error("Unable to load default style:", "err", err)
+	}
 
 	err = utils.AddCssProvider(settings.ThemeStyle)
 	if err != nil {

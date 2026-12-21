@@ -3,6 +3,8 @@ package btnctl
 import (
 	"slices"
 	"testing"
+
+	"hypr-dock/internal/item"
 )
 
 func TestGapIndex(t *testing.T) {
@@ -44,6 +46,32 @@ func TestGapIndex(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := gapIndex(tt.slots, tt.self, tt.position); got != tt.want {
 				t.Errorf("got %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestGapPlaces(t *testing.T) {
+	a, b, c, d := &item.Item{}, &item.Item{}, &item.Item{}, &item.Item{}
+	items := []*item.Item{a, b, c, d}
+
+	tests := []struct {
+		name      string
+		got, want gapPlace
+	}{
+		{"before a pin", placeBefore(items, 1, 2), gapPlace{before: b}},
+		{"after the last pin", placeBefore(items, 2, 2), endOfPins},
+		{"no pins", placeBefore(items, 0, 0), endOfPins},
+		{"next pin", placeAfter(items, 0, 2), gapPlace{before: b}},
+		{"last pin leaves before the separator", placeAfter(items, 1, 2), endOfPins},
+		{"next unpinned", placeAfter(items, 2, 2), gapPlace{before: d}},
+		{"last unpinned", placeAfter(items, 3, 2), endOfApps},
+		{"everything is pinned", placeAfter(items, 3, 4), endOfPins},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.got != tt.want {
+				t.Errorf("got %v, want %v", tt.got, tt.want)
 			}
 		})
 	}

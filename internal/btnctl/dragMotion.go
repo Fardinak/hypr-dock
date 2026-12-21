@@ -2,6 +2,7 @@ package btnctl
 
 import (
 	"math"
+	"slices"
 	"time"
 
 	"github.com/gotk3/gotk3/gtk"
@@ -110,59 +111,70 @@ func approach(value *float64, target, ease, tolerance float64) bool {
 
 func (d *drag) stepGaps(ease float64) bool {
 	if d.gap {
-		d.gaps[d.gapBefore] += 0 // make sure it exists
+		d.gaps[d.gapAt] += 0 // make sure it exists
 	}
 
 	done := true
-	for before, size := range d.gaps {
+	for at, size := range d.gaps {
 		target := 0.0
-		if d.gap && before == d.gapBefore {
+		if d.gap && at == d.gapAt {
 			target = 1
 		}
 		done = approach(&size, target, ease, closeEnough) && done
-		d.gaps[before] = size
+		d.gaps[at] = size
 	}
 	d.applyGaps()
 	return done
 }
 
-// applyGaps turns the gaps into margins of the items.
+// applyGaps turns the gaps into margins of the widgets next to them.
 func (d *drag) applyGaps() {
 	items := shownItems(d.appState)
-	if len(items) == 0 {
-		return
-	}
+	pins := pinnedCount(items)
 
-	sizes := make([]float64, 0, len(items)+1)
-	for _, it := range items {
-		size := 0.0
-		if it != nil {
-			size = d.gaps[it]
-		}
-		sizes = append(sizes, size)
+	// in the order they are shown
+	sizes := make([]float64, 0, len(items)+2)
+	for _, it := range items[:pins] {
+		sizes = append(sizes, d.gaps[gapPlace{before: it}])
 	}
-	sizes = append(sizes, d.gaps[nil])
-
+	sizes = append(sizes, d.gaps[endOfPins])
+	for _, it := range items[pins:] {
+		sizes = append(sizes, d.gaps[gapPlace{before: it}])
+	}
+	sizes = append(sizes, d.gaps[endOfApps])
 	margins := gapMargins(sizes, d.place)
-	for i, it := range items {
-		if it == nil {
-			continue
-		}
-		end := 0
-		if i == len(items)-1 {
-			end = margins[i+1]
-		}
-		setMargins(it.ButtonBox, d.horizontal(), margins[i], end)
+
+	starts, ends := make([]int, len(items)), make([]int, len(items))
+	copy(starts, margins[:pins])
+	copy(starts[pins:], margins[pins+1:])
+
+	separator, separated := d.appState.GetSections().PinnedEnd()
+	beforeSeparator := 0
+	switch {
+	case pins > 0:
+		ends[pins-1] += margins[pins]
+	case separated:
+		beforeSeparator = margins[pins]
+	case len(items) > 0:
+		starts[0] += margins[pins]
 	}
+	if len(items) > 0 {
+		ends[len(items)-1] += margins[len(margins)-1]
+	}
+
+	for i, it := range items {
+		setMargins(it.ButtonBox.ToWidget(), d.horizontal(), starts[i], ends[i])
+	}
+	setMargins(separator, d.horizontal(), beforeSeparator, 0)
 }
 
-func setMargins(box *gtk.Box, horizontal bool, start, end int) {
+func setMargins(widget *gtk.Widget, horizontal bool, start, end int) {
 	if horizontal {
-		box.SetMarginStart(start)
-		box.SetMarginEnd(end)
+		widget.SetMarginStart(start)
+		widget.SetMarginEnd(end)
 	} else {
-		box.SetMarginTop(start)
-		box.SetMarginBottom(end)
+		widget.SetMarginTop(start)
+		widget.SetMarginBottom(end)
 	}
 }
 
@@ -208,15 +220,33 @@ func (d *drag) iconPlace(inGap bool) (x, y float64) {
 func (d *drag) gapStart() (float64, bool) {
 	items := shownItems(d.appState)
 	slots, _ := d.slots()
-	for i, it := range items {
-		if it != nil && it == d.gapBefore {
-			return slots[i].start - float64(d.place), true
+	pins := pinnedCount(items)
+	spacing := float64(d.appState.GetSettings().Spacing)
+
+	switch {
+	case len(items) == 0:
+		return 0, false
+	case d.gapAt == endOfApps:
+		return slots[len(slots)-1].end + spacing, true
+	case d.gapAt == endOfPins && pins > 0:
+		return slots[pins-1].end + spacing, true
+	case d.gapAt == endOfPins:
+		next := slots[0].start
+		if separator, separated := d.appState.GetSections().PinnedEnd(); separated {
+			a := separator.GetAllocation()
+			next = float64(a.GetY())
+			if d.horizontal() {
+				next = float64(a.GetX())
+			}
 		}
+		return next - float64(d.place), true
 	}
-	if d.gapBefore != nil || len(slots) == 0 {
+
+	index := slices.Index(items, d.gapAt.before)
+	if index == -1 {
 		return 0, false
 	}
-	return slots[len(slots)-1].end + float64(d.appState.GetSettings().Spacing), true
+	return slots[index].start - float64(d.place), true
 }
 
 // render draws the icon at the pointer, or on its way to its place.

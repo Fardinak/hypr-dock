@@ -47,12 +47,12 @@ type drag struct {
 	drop    bool // dropped, not cancelled
 	unpin   bool // dropping here unpins the item
 
-	// Space before an item, from 0 to 1 place; nil is the end of the dock. All
-	// of them go to 0, except the one before gapBefore if there is a gap.
-	gaps      map[*item.Item]float64
-	gap       bool
-	gapBefore *item.Item
-	place     int // px along the dock that one item takes, with spacing
+	// Space between items, from 0 to 1 place. All of them go to 0, except the
+	// one at gapAt if there is a gap.
+	gaps  map[gapPlace]float64
+	gap   bool
+	gapAt gapPlace
+	place int // px along the dock that one item takes, with spacing
 
 	icon               iconLook
 	shown              float64 // opacity of the item in the dock, fades when unpinned
@@ -64,6 +64,19 @@ type drag struct {
 	phaseStarted time.Time
 	frames       int // since the phase started
 }
+
+// gapPlace is where a gap can be: before an item, or at the end of a section.
+// The end of the pins is not the same as before the first unpinned app: there
+// is a separator between them.
+type gapPlace struct {
+	before    *item.Item
+	pinnedEnd bool
+}
+
+var (
+	endOfPins = gapPlace{pinnedEnd: true}
+	endOfApps = gapPlace{}
+)
 
 // activeDrag is only touched from the GTK main thread; there is one pointer,
 // so there is at most one drag.
@@ -143,7 +156,7 @@ func beginDrag(it *item.Item, context *gdk.DragContext, appState *state.State) e
 		item:     it,
 		pinned:   it.IsPinned(),
 		dock:     *dock,
-		gaps:     map[*item.Item]float64{},
+		gaps:     map[gapPlace]float64{},
 		icon:     iconLook{alpha: 1, scale: 1},
 		shown:    1,
 	}
@@ -209,16 +222,13 @@ func (d *drag) move(x, y float64, otherMonitor bool) {
 		slots, self := d.slots()
 		index = gapIndex(slots, self, position-d.origin())
 	}
-	d.setGap(index)
-	d.render()
-}
 
-func (d *drag) setGap(index int) {
 	d.gap = index != noGap
-	d.gapBefore = nil
-	if items := shownItems(d.appState); d.gap && index < len(items) {
-		d.gapBefore = items[index]
+	if d.gap {
+		items := shownItems(d.appState)
+		d.gapAt = placeBefore(items, index, pinnedCount(items))
 	}
+	d.render()
 }
 
 // release is called when the pointer lets go.
@@ -229,13 +239,14 @@ func (d *drag) release() {
 
 	if !d.drop {
 		d.unpin = false
-		d.setGap(noGap)
+		d.gap = false
 	}
 	if d.unpin {
 		if len(d.item.Windows) > 0 { // still shown: goes to the other unpinned apps
 			items := shownItems(d.appState)
 			if items[len(items)-1] != d.item {
-				d.setGap(len(items))
+				d.gap = true
+				d.gapAt = endOfApps
 			}
 		}
 	}
@@ -256,24 +267,17 @@ func (d *drag) release() {
 func (d *drag) land() {
 	items := shownItems(d.appState)
 	self := slices.Index(items, d.item)
+	leaves := d.gap || d.unpin && len(d.item.Windows) == 0
 
-	if d.gap && self != -1 {
-		target := len(items)
-		if d.gapBefore != nil {
-			target = slices.Index(items, d.gapBefore)
-		}
-		if target > self {
-			target-- // the item leaves its old place
-		}
-
+	if leaves && self != -1 {
 		// the item fills the gap, and its old place closes
-		delete(d.gaps, d.gapBefore)
-		d.gaps[after(items, self)] = 1
-		d.appState.GetItemsBox().ReorderChild(d.item.ButtonBox, target)
-	} else if d.unpin && self != -1 && len(d.item.Windows) == 0 {
-		d.gaps[after(items, self)] = 1
+		if d.gap {
+			delete(d.gaps, d.gapAt)
+		}
+		d.gaps[placeAfter(items, self, pinnedCount(items))] = 1
 	}
 
+	// pinning and unpinning move the item to the end of its new section
 	switch {
 	case d.unpin:
 		if d.item.IsPinned() {
@@ -283,6 +287,12 @@ func (d *drag) land() {
 		if !d.item.IsPinned() {
 			d.item.TogglePin()
 		}
+
+		var before *gtk.Box
+		if d.gapAt.before != nil {
+			before = d.gapAt.before.ButtonBox
+		}
+		d.appState.GetSections().MovePin(d.item.ButtonBox, before)
 		savePinOrder(d.item, d.appState)
 	}
 
@@ -339,12 +349,34 @@ func (d *drag) origin() float64 {
 	return float64(d.dock.Y)
 }
 
-// after returns the item that follows the one at index, or nil.
-func after(items []*item.Item, index int) *item.Item {
-	if index+1 < len(items) {
-		return items[index+1]
+// pinnedCount returns the number of pinned items, which are always first.
+func pinnedCount(items []*item.Item) int {
+	count := 0
+	for _, it := range items {
+		if it.IsPinned() {
+			count++
+		}
 	}
-	return nil
+	return count
+}
+
+// placeBefore returns the place among the pins before the item at index.
+func placeBefore(items []*item.Item, index, pins int) gapPlace {
+	if index >= pins {
+		return endOfPins
+	}
+	return gapPlace{before: items[index]}
+}
+
+// placeAfter returns the place after the item at index, in the same section.
+func placeAfter(items []*item.Item, index, pins int) gapPlace {
+	switch index + 1 {
+	case pins:
+		return endOfPins
+	case len(items):
+		return endOfApps
+	}
+	return gapPlace{before: items[index+1]}
 }
 
 func addClass(it *item.Item, class string) {
@@ -362,7 +394,7 @@ func removeClass(it *item.Item, class string) {
 func savePinOrder(it *item.Item, appState *state.State) {
 	visible := []string{}
 	for _, shown := range shownItems(appState) {
-		if shown != nil && shown.IsPinned() {
+		if shown.IsPinned() {
 			visible = append(visible, shown.ClassName)
 		}
 	}
@@ -385,25 +417,21 @@ type slot struct {
 func (d *drag) slots() (slots []slot, self int) {
 	self = -1
 	for i, it := range shownItems(d.appState) {
-		s := slot{}
-		if it != nil {
-			a := it.ButtonBox.GetAllocation()
-			start, size := a.GetY(), a.GetHeight()
-			if d.horizontal() {
-				start, size = a.GetX(), a.GetWidth()
-			}
-			s = slot{float64(start), float64(start + size), it.IsPinned()}
+		a := it.ButtonBox.GetAllocation()
+		start, size := a.GetY(), a.GetHeight()
+		if d.horizontal() {
+			start, size = a.GetX(), a.GetWidth()
 		}
 		if it == d.item {
 			self = i
 		}
-		slots = append(slots, s)
+		slots = append(slots, slot{float64(start), float64(start + size), it.IsPinned()})
 	}
 	return slots, self
 }
 
-// shownItems returns the items in the order they are shown. An unknown widget
-// gives nil.
+// shownItems returns the items in the order they are shown: first the
+// pinned ones. The launcher, the trash and the separators are not items.
 func shownItems(appState *state.State) []*item.Item {
 	byWidget := map[uintptr]*item.Item{}
 	for _, it := range appState.GetList().GetMap() {
@@ -411,14 +439,11 @@ func shownItems(appState *state.State) []*item.Item {
 	}
 
 	items := []*item.Item{}
-	appState.GetItemsBox().GetChildren().Foreach(func(child interface{}) {
-		widget, ok := child.(gtk.IWidget)
-		if !ok {
-			items = append(items, nil)
-			return
+	for _, native := range appState.GetSections().Children() {
+		if it := byWidget[native]; it != nil {
+			items = append(items, it)
 		}
-		items = append(items, byWidget[widget.ToWidget().Native()])
-	})
+	}
 	return items
 }
 

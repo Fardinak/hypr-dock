@@ -15,6 +15,14 @@ button {
   border: none;
 }
 
+#launcher {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+#dock-separator {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
 #menu-item {
   padding: 3px;
   padding-left: 0;
