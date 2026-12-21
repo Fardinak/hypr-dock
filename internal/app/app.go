@@ -29,6 +29,18 @@ func BuildApp(appState *state.State) *gtk.Box {
 	initMargin(app, appState)
 	app.SetName("app")
 
+	// The window is as long as the screen edge, see layering.SetPosition. Only
+	// the dock itself takes clicks.
+	app.Connect("size-allocate", func() {
+		area := app.GetAllocation()
+		utils.SetInputArea(appState.GetWindow(), area.GetX(), area.GetY(), area.GetWidth(), area.GetHeight())
+	})
+	if orientation == gtk.ORIENTATION_HORIZONTAL {
+		app.SetHAlign(gtk.ALIGN_CENTER)
+	} else {
+		app.SetVAlign(gtk.ALIGN_CENTER)
+	}
+
 	itemsBox, _ := gtk.BoxNew(orientation, settings.Spacing)
 	itemsBox.SetName("items-box")
 
@@ -42,6 +54,9 @@ func BuildApp(appState *state.State) *gtk.Box {
 	}
 
 	appState.SetItemsBox(itemsBox)
+	if err := btnctl.InitDragStyle(); err != nil {
+		log.Error("Unable to load drag style", "error", err)
+	}
 	renderItems(appState)
 	app.Add(itemsBox)
 
@@ -91,10 +106,9 @@ func InitNewItemInClass(className string, appState *state.State) {
 		return
 	}
 
-	btnctl.Dispatch(item, appState)
-
 	item.List = list.GetMap()
 	item.PinnedList = appState.GetPinned()
+	btnctl.Dispatch(item, appState)
 	list.Add(className, item)
 
 	appState.GetItemsBox().Add(item.ButtonBox)

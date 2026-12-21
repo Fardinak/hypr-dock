@@ -17,3 +17,8 @@
 - **0-2 windows:** Uses `0.svg`  
 - **3-9 windows:** Uses `3.png`  
 - **10+ windows:** Uses `10.jpg`  
+
+## Dragging icons  
+#### Can be styled in `style.css`  
+- `.dragging`: the icon left in its place while it is dragged  
+- `#drag-unpin`: the "Unpin" label shown far from the dock  
