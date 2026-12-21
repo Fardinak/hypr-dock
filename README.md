@@ -62,6 +62,13 @@ exec-once = hypr-dock
 bind = Super, D, exec, hypr-dock
 ```
 
+#### With a Lua config (`hyprland.lua`):
+
+```lua
+hl.on("hyprland.start", function() hl.exec_cmd("hypr-dock") end)
+hl.bind("SUPER + D", hl.dsp.exec_cmd("hypr-dock"))
+```
+
 ### And configure blur if needed
 ```text
 layerrule = blur true,match:namespace hypr-dock
