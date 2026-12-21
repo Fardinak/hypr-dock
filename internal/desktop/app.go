@@ -3,12 +3,14 @@ package desktop
 import (
 	"fmt"
 	"hypr-dock/pkg/ini"
+	"path/filepath"
 	"strings"
 
 	"github.com/pkg/errors"
 )
 
 type App struct {
+	id           string
 	name         map[string]string
 	comment      map[string]string
 	icon         string
@@ -35,6 +37,7 @@ func New(className string, lang ...string) (*App, error) {
 	}
 
 	errData := &App{
+		id:           className,
 		name:         map[string]string{"": className},
 		comment:      map[string]string{"": className},
 		icon:         className,
@@ -88,6 +91,7 @@ func New(className string, lang ...string) (*App, error) {
 	actions := GetActions(raw, locale)
 
 	return &App{
+		id:           strings.TrimSuffix(filepath.Base(file), ".desktop"),
 		name:         name,
 		comment:      comment,
 		icon:         icon,
@@ -132,6 +136,12 @@ func (a *App) GetAllName() map[string]string {
 
 func (a *App) GetAllComment() map[string]string {
 	return a.comment
+}
+
+// GetID returns the name of the desktop file without the extension,
+// or the class name if there is no such file
+func (a *App) GetID() string {
+	return a.id
 }
 
 func (a *App) GetIcon() string {

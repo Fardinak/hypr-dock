@@ -19,6 +19,7 @@ type General struct {
 	SystemGapUsed bool   `def:"true"`
 	Margin        int    `def:"8"`
 	ContextPos    int    `def:"5"`
+	Badges        bool   `def:"true"`
 }
 
 type Preview struct {

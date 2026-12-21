@@ -121,6 +121,7 @@ func InitNewItemInClass(className string, appState *state.State) {
 	item.PinnedList = appState.GetPinned()
 	btnctl.Dispatch(item, appState)
 	list.Add(className, item)
+	item.SetBadge(appState.GetBadges().Get(item.App.GetID()))
 
 	dockSections := appState.GetSections()
 	dockSections.Place(item.ButtonBox, item.IsPinned())

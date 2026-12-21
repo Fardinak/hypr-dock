@@ -26,6 +26,7 @@ type Item struct {
 	Button         *gtk.Button
 	ButtonBox      *gtk.Box
 	IndicatorImage *gtk.Image
+	BadgeLabel     *gtk.Label
 
 	Settings   *settings.Settings
 	List       map[string]*Item
@@ -51,9 +52,15 @@ func New(className string, settings *settings.Settings, log hclog.Logger) (*Item
 		return nil, err
 	}
 
+	badgeLabel, err := addBadge(box, button)
+	if err != nil {
+		log.Error("Unable to create badge", "className", className, "error", err)
+	}
+
 	return &Item{
 		Windows:        map[string]*ipc.Client{},
 		IndicatorImage: indicatorImage,
+		BadgeLabel:     badgeLabel,
 		Button:         button,
 		ButtonBox:      box,
 		App:            app,

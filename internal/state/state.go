@@ -1,6 +1,7 @@
 package state
 
 import (
+	"hypr-dock/internal/badge"
 	"hypr-dock/internal/itemsctl"
 	"hypr-dock/internal/layering"
 	"hypr-dock/internal/pvctl"
@@ -21,6 +22,7 @@ type State struct {
 	sections *sections.Sections
 	list     *itemsctl.List
 	pv       *pvctl.PV
+	badges   *badge.Counts
 	mu       sync.Mutex
 }
 
@@ -29,6 +31,7 @@ func New(settings *settings.Settings, logger hclog.Logger) *State {
 		settings: settings,
 		list:     itemsctl.New(),
 		pv:       pvctl.New(settings, logger),
+		badges:   badge.NewCounts(),
 		logger:   logger,
 	}
 }
@@ -108,6 +111,13 @@ func (s *State) GetSections() *sections.Sections {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.sections
+}
+
+func (s *State) GetBadges() *badge.Counts {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.badges
 }
 
 func (s *State) GetPV() *pvctl.PV {
