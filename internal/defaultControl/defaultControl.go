@@ -32,7 +32,7 @@ func New(item *item.Item, settings *settings.Settings, log hclog.Logger) *Contro
 	singleHandler := func() {
 		client, ok := utils.GetSingleValue(item.Windows)
 		if ok {
-			ipc.Hyprctl("dispatch focuswindow address:" + client.Address)
+			ipc.ActivateWindow(*client)
 		}
 	}
 

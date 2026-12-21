@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"hypr-dock/internal/pkg/utils"
 	"hypr-dock/internal/settings"
+	"image"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,8 +23,9 @@ type IndicatorFile struct {
 	FullName  string // Complete filename (e.g. "0.svg")
 }
 
-// New creates a new indicator image based on instances count
-func New(instances int, settings *settings.Settings) (*gtk.Image, error) {
+// New creates a new indicator image based on instances count.
+// Minimized instances are shown as dashes
+func New(instances int, minimized int, settings *settings.Settings) (*gtk.Image, error) {
 	available, err := GetAvailable(settings)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indicators: %w", err)
@@ -35,10 +37,20 @@ func New(instances int, settings *settings.Settings) (*gtk.Image, error) {
 		return nil, errors.New("at least 2 indicator files required (0.* and *.*)")
 	}
 
+	rotate := settings.Position == "left" || settings.Position == "right"
+
+	if minimized > 0 {
+		// The first file after 0.* has the dot to draw with
+		path := filepath.Join(settings.ThemeDir, "point", available[1].FullName)
+		dots, dashes := countMarks(instances, minimized, available)
+		return utils.CreateImageWidthTransform(path, settings.IconSize, 0.56, rotate, func(source *image.NRGBA) *image.NRGBA {
+			return drawMarks(source, dots, dashes)
+		})
+	}
+
 	selected := selectIndicatorFile(instances, available)
 	path := filepath.Join(settings.ThemeDir, "point", selected.FullName)
 
-	rotate := settings.Position == "left" || settings.Position == "right"
 	return utils.CreateImageWidthTransform(path, settings.IconSize, 0.56, rotate)
 }
 

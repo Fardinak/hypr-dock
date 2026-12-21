@@ -54,7 +54,7 @@ func New(className string, settings *settings.Settings, log hclog.Logger) (*Item
 		return nil, err
 	}
 
-	indicatorImage, err := indicator.New(0, settings)
+	indicatorImage, err := indicator.New(0, 0, settings)
 	if err == nil {
 		appendInducator(item, indicatorImage, settings.Position)
 	} else {
@@ -98,42 +98,43 @@ func New(className string, settings *settings.Settings, log hclog.Logger) (*Item
 }
 
 func (i *Item) RemoveWindow(windowAddress string) {
-	if i.IndicatorImage != nil {
-		i.IndicatorImage.Destroy()
-	}
-
 	delete(i.Windows, windowAddress)
-	instances := len(i.Windows)
+	i.UpdateIndicator()
 
-	newImage, err := indicator.New(instances, i.Settings)
-	if err == nil {
-		appendInducator(i.ButtonBox, newImage, i.Settings.Position)
-	}
-	i.IndicatorImage = newImage
-
-	if instances == 0 && i.Settings.Preview.Mode != "none" {
+	if len(i.Windows) == 0 && i.Settings.Preview.Mode != "none" {
 		i.Button.SetTooltipText(i.App.GetName())
 	}
 }
 
 func (i *Item) AddWindow(ipcClient ipc.Client) {
+	i.Windows[ipcClient.Address] = &ipcClient
+	i.UpdateIndicator()
+
+	if i.Settings.Preview.Mode != "none" {
+		i.Button.SetTooltipText("")
+	}
+}
+
+// UpdateIndicator redraws the indicator for the current windows
+func (i *Item) UpdateIndicator() {
 	if i.IndicatorImage != nil {
 		i.IndicatorImage.Destroy()
 	}
 
-	i.Windows[ipcClient.Address] = &ipcClient
-	instances := len(i.Windows)
+	minimized := 0
+	for _, window := range i.Windows {
+		if window.IsMinimized() {
+			minimized++
+		}
+	}
 
-	indicatorImage, err := indicator.New(instances, i.Settings)
+	indicatorImage, err := indicator.New(len(i.Windows), minimized, i.Settings)
 	if err == nil {
 		appendInducator(i.ButtonBox, indicatorImage, i.Settings.Position)
+	} else {
+		i.log.Error("Unable to update windows indicator", "className", i.ClassName, "error", err)
 	}
-
 	i.IndicatorImage = indicatorImage
-
-	if instances != 0 && i.Settings.Preview.Mode != "none" {
-		i.Button.SetTooltipText("")
-	}
 }
 
 func (i *Item) IsPinned() bool {

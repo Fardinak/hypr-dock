@@ -121,7 +121,6 @@ func (s *Switcher) moveGrid(rowDelta int) {
 func (s *Switcher) confirm() {
 	if len(s.clients) > 0 && s.selected < len(s.clients) {
 		selectedClient := s.clients[s.selected]
-		addr := selectedClient.Address
 
 		fmt.Printf("Switching to %s (Workspace: %d)\n", selectedClient.Title, selectedClient.Workspace.Id)
 		debugLog("CONFIRM: Switching to %s", selectedClient.Address)
@@ -132,7 +131,7 @@ func (s *Switcher) confirm() {
 
 		// Async Call
 		go func() {
-			ipc.Hyprctl(fmt.Sprintf("dispatch focuswindow address:%s", addr))
+			ipc.ActivateWindow(selectedClient)
 		}()
 	} else {
 		s.visible = false

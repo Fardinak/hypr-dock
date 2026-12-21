@@ -1,5 +1,8 @@
 package ipc
 
+// MinimizedWorkspace holds the minimized windows, as Hyprland has no native minimize
+const MinimizedWorkspace = "special:minimized"
+
 type Workspace struct {
 	Id              int    `json:"id"`
 	Name            string `json:"name"`
@@ -65,4 +68,8 @@ type Client struct {
 	Swallowing       string        `json:"swallowing"`
 	FocusHistoryID   int           `json:"focusHistoryID"`
 	InhibitingIdle   bool          `json:"inhibitingIdle"`
+}
+
+func (c *Client) IsMinimized() bool {
+	return c.Workspace.Name == MinimizedWorkspace
 }
