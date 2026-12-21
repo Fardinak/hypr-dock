@@ -16,4 +16,7 @@
 #### For set: `0.svg` `3.png` `10.jpg`  
 - **0-2 windows:** Uses `0.svg`  
 - **3-9 windows:** Uses `3.png`  
-- **10+ windows:** Uses `10.jpg`  
+- **10+ windows:** Uses `10.jpg`
+
+### Minimized windows  
+Minimized windows are shown as dashes. No extra files are needed: the dash is the dot from the first file after `0.*`, stretched.

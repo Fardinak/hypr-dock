@@ -95,7 +95,7 @@ func (i *Item) ContextMenu() (*gtk.Menu, error) {
 		client, ok := utils.GetSingleValue(i.Windows)
 		if ok {
 			closeMenuItem, err := BuildContextItem("Close", func() {
-				ipc.Hyprctl("dispatch closewindow address:" + client.Address)
+				ipc.CloseWindow(client.Address)
 			}, "close-symbolic")
 			if err == nil {
 				menu.Append(closeMenuItem)
@@ -114,7 +114,7 @@ func (i *Item) ContextMenu() (*gtk.Menu, error) {
 func AddWindowsItemToMenu(menu *gtk.Menu, windows map[string]*ipc.Client, app *desktop.App, log hclog.Logger) {
 	for _, window := range windows {
 		menuItem, err := BuildContextItem(window.Title, func() {
-			go ipc.Hyprctl("dispatch focuswindow address:" + window.Address)
+			go ipc.ActivateWindow(*window)
 		}, app.GetIcon())
 
 		if err != nil {

@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"image"
 	"math"
 	"strings"
 
@@ -9,10 +10,13 @@ import (
 	"github.com/pkg/errors"
 )
 
-func CreateImageWidthTransform(source string, size int, scaleFactor float64, rotate bool) (*gtk.Image, error) {
+// ImageEdit changes the pixels of a loaded image before it is rotated and shown
+type ImageEdit func(*image.NRGBA) *image.NRGBA
+
+func CreateImageWidthTransform(source string, size int, scaleFactor float64, rotate bool, edit ...ImageEdit) (*gtk.Image, error) {
 	scaleSize := int(math.Round(float64(size) * math.Max(scaleFactor, 0)))
 
-	return CreateImage0(source, scaleSize, rotate)
+	return CreateImage0(source, scaleSize, rotate, edit...)
 }
 
 func CreateImage(source string, size int) (*gtk.Image, error) {
@@ -23,7 +27,7 @@ func CreateImage(source string, size int) (*gtk.Image, error) {
 	return CreateImage0("image-missing", size, false)
 }
 
-func CreateImage0(source string, size int, rotate bool) (*gtk.Image, error) {
+func CreateImage0(source string, size int, rotate bool, edit ...ImageEdit) (*gtk.Image, error) {
 	var err error
 	var pixbuf *gdk.Pixbuf
 
@@ -45,6 +49,13 @@ func CreateImage0(source string, size int, rotate bool) (*gtk.Image, error) {
 		return nil, err
 	}
 
+	for _, e := range edit {
+		pixbuf, err = editPixbuf(pixbuf, e)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	if rotate {
 		rotPixbuf, err := pixbuf.RotateSimple(gdk.PIXBUF_ROTATE_COUNTERCLOCKWISE)
 		if err == nil {
@@ -61,6 +72,33 @@ func CreateImage0(source string, size int, rotate bool) (*gtk.Image, error) {
 	image.SetPixelSize(size)
 
 	return image, nil
+}
+
+func editPixbuf(pixbuf *gdk.Pixbuf, edit ImageEdit) (*gdk.Pixbuf, error) {
+	if !pixbuf.GetHasAlpha() {
+		pixbuf = pixbuf.AddAlpha(false, 0, 0, 0)
+	}
+
+	source := image.NewNRGBA(image.Rect(0, 0, pixbuf.GetWidth(), pixbuf.GetHeight()))
+	copyRows(source.Pix, source.Stride, pixbuf.GetPixels(), pixbuf.GetRowstride())
+
+	result := edit(source)
+	size := result.Bounds().Size()
+
+	edited, err := gdk.PixbufNew(gdk.COLORSPACE_RGB, true, 8, size.X, size.Y)
+	if err != nil {
+		return nil, err
+	}
+	copyRows(edited.GetPixels(), edited.GetRowstride(), result.Pix, result.Stride)
+
+	return edited, nil
+}
+
+func copyRows(dst []byte, dstStride int, src []byte, srcStride int) {
+	row := min(dstStride, srcStride)
+	for d, s := 0, 0; d < len(dst) && s < len(src); d, s = d+dstStride, s+srcStride {
+		copy(dst[d:min(d+row, len(dst))], src[s:min(s+row, len(src))])
+	}
 }
 
 func AddStyle(widget gtk.IWidget, style string) (*gtk.CssProvider, error) {
