@@ -75,6 +75,7 @@ layerrule = blur true,match:namespace hypr-dock
 layerrule = ignore_alpha 0,match:namespace hypr-dock
 layerrule = blur true,match:namespace dock-popup
 layerrule = ignore_alpha 0,match:namespace dock-popup
+layerrule = no_anim true,match:namespace dock-drag
 ```
 
 #### The dock only supports one running instance, so running it again will close the previous one.
@@ -165,6 +166,8 @@ Activates special layer behavior where tiling windows do not overlap the dock
 
 ### Pinned applications are stored in `~/.local/share/hypr-dock/pinned`
 To pin/unpin, open the application's context menu in the dock and click `pin`/`unpin`
+
+Drag an icon with the left mouse button to move it. Dragging a running application between the pinned ones pins it there; dropping a pinned one far from the dock unpins it
 #### Example
 ```text
 firefox

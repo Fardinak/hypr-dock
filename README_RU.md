@@ -73,6 +73,7 @@ layerrule = blur true,match:namespace hypr-dock
 layerrule = ignore_alpha 0,match:namespace hypr-dock
 layerrule = blur true,match:namespace dock-popup
 layerrule = ignore_alpha 0,match:namespace dock-popup
+layerrule = no_anim true,match:namespace dock-drag
 ```
 
 #### Док поддерживает только один запущенный экземпляр, так что повторный запуск закроет предыдующий.
@@ -166,6 +167,8 @@ MoveDelay = 100  # (default 100)
 
 ### Заклепленные приложения храняться в файле `~/.local/share/hypr-dock/pinned`
 Для закрепления откройте контестное меню приложения в доке и нажмине `pin`/`unpin`
+
+Перетаскивайте значки левой кнопкой мыши, чтобы менять их порядок. Если перетащить запущенное приложение к закрепленным, оно закрепится на этом месте; если бросить закрепленное вдали от дока, оно открепится
 #### Например
 ```text
 firefox

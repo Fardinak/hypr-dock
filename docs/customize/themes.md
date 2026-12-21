@@ -20,3 +20,8 @@
 
 ### Minimized windows  
 Minimized windows are shown as dashes. No extra files are needed: the dash is the dot from the first file after `0.*`, stretched.
+
+## Dragging icons  
+#### Can be styled in `style.css`  
+- `.dragging`: the icon left in its place while it is dragged  
+- `#drag-unpin`: the "Unpin" label shown far from the dock  

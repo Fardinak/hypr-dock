@@ -31,6 +31,9 @@ type Item struct {
 	List       map[string]*Item
 	PinnedList *[]string
 
+	// the current button press became a drag, its release is not a click
+	Dragged bool
+
 	log hclog.Logger
 }
 
@@ -161,14 +164,18 @@ func (i *Item) TogglePin() {
 		i.log.Trace("Add", className)
 	}
 
+	i.SavePinned()
+}
+
+func (i *Item) SavePinned() {
 	file := i.Settings.PinnedPath
-	err := pinned.Save(file, *list)
+	err := pinned.Save(file, *i.PinnedList)
 	if err != nil {
 		i.log.Error("Failed to save pinned list", "file", file, "error", err)
 		return
 	}
 
-	i.log.Trace("File saved successfully!", file, className)
+	i.log.Trace("File saved successfully!", "file", file)
 }
 
 func (i *Item) Remove() {

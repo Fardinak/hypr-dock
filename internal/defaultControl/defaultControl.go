@@ -74,6 +74,11 @@ func (c *Control) Init() {
 	c.connectContextMenu()
 
 	leftClick(c.item.Button, func(e *gdk.Event) {
+		// the compositor may still send a release after a drag has started
+		if c.item.Dragged {
+			return
+		}
+
 		instances := len(c.item.Windows)
 
 		if instances == 0 {

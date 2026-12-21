@@ -13,6 +13,7 @@ import (
 
 func Dispatch(item *item.Item, appState *state.State) {
 	settings := appState.GetSettings()
+	dragSource(item, appState)
 	ctrl := defaultcontrol.New(item, settings, appState.GetLogger())
 
 	// preview

@@ -22,6 +22,9 @@ type Control struct {
 	hideTimer *timer.Timer
 	special   bool
 
+	hold      bool // do not hide, e.g. while dragging
+	unfocused bool // the last request was to hide
+
 	orientation gtk.Orientation
 	edge        layershell.LayerShellEdgeFlags
 
@@ -94,6 +97,17 @@ func (c *Control) SetPosition() {
 	layershell.SetAnchor(c.window, edges[position], true)
 	layershell.SetMargin(c.window, edges[position], 0)
 
+	// Take the whole screen edge, so that the window never changes its size:
+	// Hyprland animates that, and the dock would wobble whenever it grows.
+	switch position {
+	case "bottom", "top":
+		layershell.SetAnchor(c.window, layershell.LAYER_SHELL_EDGE_LEFT, true)
+		layershell.SetAnchor(c.window, layershell.LAYER_SHELL_EDGE_RIGHT, true)
+	case "left", "right":
+		layershell.SetAnchor(c.window, layershell.LAYER_SHELL_EDGE_TOP, true)
+		layershell.SetAnchor(c.window, layershell.LAYER_SHELL_EDGE_BOTTOM, true)
+	}
+
 	c.orientation = oreintations[position]
 	c.edge = edges[position]
 }
@@ -151,6 +165,11 @@ func (c *Control) SendUnfocus() {
 		return
 	}
 
+	c.unfocused = true
+	if c.hold {
+		return
+	}
+
 	c.hideTimer.Run(c.settings.AutoHideDelay, func() {
 		layershell.SetLayer(c.window, layershell.LAYER_SHELL_LAYER_BOTTOM)
 	})
@@ -161,8 +180,20 @@ func (c *Control) SendFocus() {
 		return
 	}
 
+	c.unfocused = false
 	c.hideTimer.Stop()
 	layershell.SetLayer(c.window, c.layers["top"])
+}
+
+// SetHold suspends auto-hide. If the last request during the hold was to hide,
+// that happens when it is released.
+func (c *Control) SetHold(hold bool) {
+	c.hold = hold
+	if hold {
+		c.hideTimer.Stop()
+	} else if c.unfocused {
+		c.SendUnfocus()
+	}
 }
 
 func (c *Control) SetSpecial(is bool) {
