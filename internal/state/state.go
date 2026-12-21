@@ -4,6 +4,7 @@ import (
 	"hypr-dock/internal/itemsctl"
 	"hypr-dock/internal/layering"
 	"hypr-dock/internal/pvctl"
+	"hypr-dock/internal/sections"
 	"hypr-dock/internal/settings"
 	"sync"
 
@@ -17,7 +18,7 @@ type State struct {
 	settings *settings.Settings
 	window   *gtk.Window
 	layerctl *layering.Control
-	itemsBox *gtk.Box
+	sections *sections.Sections
 	list     *itemsctl.List
 	pv       *pvctl.PV
 	mu       sync.Mutex
@@ -91,10 +92,10 @@ func (s *State) SetWindow(window *gtk.Window) {
 	s.window = window
 }
 
-func (s *State) SetItemsBox(box *gtk.Box) {
+func (s *State) SetSections(sections *sections.Sections) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.itemsBox = box
+	s.sections = sections
 }
 
 func (s *State) GetWindow() *gtk.Window {
@@ -103,10 +104,10 @@ func (s *State) GetWindow() *gtk.Window {
 	return s.window
 }
 
-func (s *State) GetItemsBox() *gtk.Box {
+func (s *State) GetSections() *sections.Sections {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.itemsBox
+	return s.sections
 }
 
 func (s *State) GetPV() *pvctl.PV {

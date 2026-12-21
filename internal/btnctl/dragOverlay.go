@@ -31,20 +31,7 @@ const dragCss = `
 
 // InitDragStyle loads the default look of a drag.
 func InitDragStyle() error {
-	provider, err := gtk.CssProviderNew()
-	if err != nil {
-		return err
-	}
-	if err := provider.LoadFromData(dragCss); err != nil {
-		return err
-	}
-
-	screen, err := gdk.ScreenGetDefault()
-	if err != nil {
-		return err
-	}
-	gtk.AddProviderForScreen(screen, provider, gtk.STYLE_PROVIDER_PRIORITY_SETTINGS)
-	return nil
+	return utils.AddDefaultStyle(dragCss)
 }
 
 // dragOverlay is a set of transparent windows, one per monitor, that exist only

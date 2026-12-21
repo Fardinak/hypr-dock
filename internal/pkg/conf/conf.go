@@ -30,6 +30,18 @@ type Preview struct {
 	MoveDelay  int    `def:"100"`
 }
 
+type Launcher struct {
+	Enable  bool   `def:"true"`
+	Icon    string `def:"view-app-grid-symbolic"`
+	Command string `def:"auto"`
+}
+
+type Trash struct {
+	Enable  bool   `def:"true"`
+	Icon    string `def:"user-trash"`
+	Command string `def:"auto"`
+}
+
 type PreviewStyle struct {
 	Size         int `def:"120"`
 	BorderRadius int `def:"0"`
@@ -46,8 +58,10 @@ type Theme struct {
 }
 
 type Config struct {
-	General `section:"General"`
-	Preview Preview `section:"General.preview"`
+	General  `section:"General"`
+	Preview  Preview  `section:"General.preview"`
+	Launcher Launcher `section:"General.launcher"`
+	Trash    Trash    `section:"General.trash"`
 
 	Theme
 	ThemeDir  string

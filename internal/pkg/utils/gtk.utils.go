@@ -27,6 +27,29 @@ func CreateImage(source string, size int) (*gtk.Image, error) {
 	return CreateImage0("image-missing", size, false)
 }
 
+// CreateButtonImage is CreateImage that also draws symbolic icons in the text
+// color of the theme. As a plain pixbuf they keep the color of their file
+func CreateButtonImage(source string, size int) (*gtk.Image, error) {
+	if strings.Contains(source, "/") || !strings.HasSuffix(source, "-symbolic") {
+		return CreateImage(source, size)
+	}
+
+	theme, err := gtk.IconThemeGetDefault()
+	if err != nil || !theme.HasIcon(source) {
+		return CreateImage(source, size)
+	}
+
+	image, err := gtk.ImageNew()
+	if err != nil {
+		return nil, err
+	}
+
+	image.SetFromIconName(source, gtk.ICON_SIZE_BUTTON)
+	image.SetPixelSize(size)
+
+	return image, nil
+}
+
 func CreateImage0(source string, size int, rotate bool, edit ...ImageEdit) (*gtk.Image, error) {
 	var err error
 	var pixbuf *gdk.Pixbuf
@@ -120,6 +143,27 @@ func AddStyle(widget gtk.IWidget, style string) (*gtk.CssProvider, error) {
 	context.AddProvider(provider, gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
 	return provider, nil
+}
+
+// AddDefaultStyle adds a style that the style.css of a theme can override
+func AddDefaultStyle(style string) error {
+	provider, err := gtk.CssProviderNew()
+	if err != nil {
+		return err
+	}
+
+	if err := provider.LoadFromData(style); err != nil {
+		return err
+	}
+
+	screen, err := gdk.ScreenGetDefault()
+	if err != nil {
+		return err
+	}
+
+	gtk.AddProviderForScreen(screen, provider, gtk.STYLE_PROVIDER_PRIORITY_SETTINGS)
+
+	return nil
 }
 
 func AddCssProvider(cssFile string) error {

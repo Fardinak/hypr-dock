@@ -25,3 +25,13 @@ Minimized windows are shown as dashes. No extra files are needed: the dash is th
 #### Can be styled in `style.css`  
 - `.dragging`: the icon left in its place while it is dragged  
 - `#drag-unpin`: the "Unpin" label shown far from the dock  
+
+## Launcher, trash and separators  
+Style them in `style.css` by name:
+```css
+#launcher { color: white; }  /* color of a symbolic icon */
+#trash { }
+#dock-separator { background-color: rgba(255, 255, 255, 0.2); }
+#dock-separator.vertical { margin: 8px 2px; }    /* dock at the top or bottom */
+#dock-separator.horizontal { margin: 2px 8px; }  /* dock at the left or right */
+```
