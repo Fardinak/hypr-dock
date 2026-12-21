@@ -30,3 +30,12 @@
 #dock-separator.vertical { margin: 8px 2px; }    /* док сверху или снизу */
 #dock-separator.horizontal { margin: 2px 8px; }  /* док слева или справа */
 ```
+
+## Счетчики непрочитанного
+У счетчиков есть стиль по умолчанию. Чтобы изменить его, задайте стиль `#badge` в `style.css`:
+```css
+#badge {
+  background-color: #3584e4;
+  color: #ffffff;
+}
+```

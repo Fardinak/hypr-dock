@@ -116,6 +116,9 @@ Margin = 8
 # Distance of the context menu from the window (px) (default 5)
 ContextPos = 5
 
+# Unread count badges on icons (true, false) (default true)
+Badges = true
+
 [General.preview]
 # Window thumbnail mode selection (none, live, static) (default none)
 Mode = none
@@ -222,6 +225,15 @@ bind = Super, M, movetoworkspacesilent, special:minimized
 ```lua
 hl.bind("SUPER + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
 ```
+
+### Счетчики непрочитанного
+При `Badges = true` на иконках показывается число непрочитанных сообщений, если приложение сообщает его через Unity launcher API (`com.canonical.Unity.LauncherEntry` в D-Bus). В доке ничего настраивать не нужно, но приложение должно это поддерживать: у некоторых для этого есть настройка, а некоторые сообщают число только в определенных окружениях.
+
+Посмотреть, что сообщают приложения:
+```bash
+dbus-monitor --session "type='signal',interface='com.canonical.Unity.LauncherEntry'"
+```
+Число показывается у приложения, имя `.desktop` файла которого указано в сообщении.
 
 ## Темы
 

@@ -11,6 +11,7 @@ import (
 
 	"hypr-dock/internal/app"
 	"hypr-dock/internal/hypr/hyprEvents"
+	"hypr-dock/internal/item"
 	"hypr-dock/internal/layering"
 	"hypr-dock/internal/pkg/flags"
 	"hypr-dock/internal/pkg/signals"
@@ -68,19 +69,23 @@ func main() {
 		logger.Error("Unable to load default style:", "err", err)
 	}
 
+	err = utils.AddDefaultStyle(item.BadgeStyle)
+	if err != nil {
+		logger.Error("Unable to load default badge style:", "err", err)
+	}
+
 	err = utils.AddCssProvider(settings.ThemeStyle)
 	if err != nil {
 		logger.Warn("CSS file not found, the default GTK theme is running!", "err", err)
 	}
 
-	app := app.BuildApp(appState)
-
-	window.Add(app)
+	window.Add(app.BuildApp(appState))
 	window.Connect("destroy", func() { gtk.MainQuit() })
 	window.ShowAll()
 
 	// post
 	hyprEvents.Init(appState)
+	app.InitBadges(appState)
 
 	// end
 	gtk.Main()

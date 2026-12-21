@@ -118,6 +118,9 @@ Margin = 8
 # Distance of the context menu from the window (px) (default 5)
 ContextPos = 5
 
+# Unread count badges on icons (true, false) (default true)
+Badges = true
+
 [General.preview]
 # Window thumbnail mode selection (none, live, static) (default none)
 Mode = none
@@ -221,6 +224,15 @@ or to `hyprland.lua`:
 ```lua
 hl.bind("SUPER + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
 ```
+
+### Unread badges
+With `Badges = true`, icons show the unread count of apps that announce it with the Unity launcher API (`com.canonical.Unity.LauncherEntry` on D-Bus). There is nothing to set up in the dock, but the app has to support it: some have an option for it, and some only announce the count on certain desktops.
+
+To see what your apps announce:
+```bash
+dbus-monitor --session "type='signal',interface='com.canonical.Unity.LauncherEntry'"
+```
+The count is shown on the app whose `.desktop` file name is in the message.
 
 ## Themes
 
