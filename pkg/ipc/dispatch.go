@@ -10,7 +10,8 @@ import (
 	"github.com/goccy/go-json"
 )
 
-// ActivateWindow focuses the window, restoring it first if it is minimized
+// ActivateWindow focuses the window and brings it to the front,
+// restoring it first if it is minimized
 func ActivateWindow(client Client) error {
 	var err error
 	if client.IsMinimized() {
@@ -18,6 +19,9 @@ func ActivateWindow(client Client) error {
 	}
 	if err == nil {
 		err = focusWindow(client.Address)
+	}
+	if err == nil {
+		err = raiseWindow(client.Address)
 	}
 	if err != nil {
 		log.Printf("Failed to activate window %s: %v", client.Address, err)
@@ -41,6 +45,14 @@ func focusWindow(address string) error {
 	return dispatch(
 		"focuswindow address:"+address,
 		fmt.Sprintf("hl.dsp.focus({ window = %q })", "address:"+address),
+	)
+}
+
+// raiseWindow puts a floating window above the others, which focusing doesn't do
+func raiseWindow(address string) error {
+	return dispatch(
+		"alterzorder top,address:"+address,
+		fmt.Sprintf("hl.dsp.window.alter_zorder({ mode = \"top\", window = %q })", "address:"+address),
 	)
 }
 

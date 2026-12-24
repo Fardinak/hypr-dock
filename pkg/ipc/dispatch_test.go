@@ -78,16 +78,18 @@ func fakeHyprland(t *testing.T, replies map[string]string) func() []string {
 
 func TestDispatchSyntax(t *testing.T) {
 	classicFocus := "dispatch focuswindow address:0xabc"
+	classicRaise := "dispatch alterzorder top,address:0xabc"
 	classicClose := "dispatch closewindow address:0xabc"
 
 	tests := []struct {
-		name, status, focus, close string
+		name, status, focus, raise, close string
 	}{
 		{"lua", luaStatus,
 			`dispatch hl.dsp.focus({ window = "address:0xabc" })`,
+			`dispatch hl.dsp.window.alter_zorder({ mode = "top", window = "address:0xabc" })`,
 			`dispatch hl.dsp.window.close({ window = "address:0xabc" })`},
-		{"hyprlang", classicStatus, classicFocus, classicClose},
-		{"version without status", oldStatus, classicFocus, classicClose},
+		{"hyprlang", classicStatus, classicFocus, classicRaise, classicClose},
+		{"version without status", oldStatus, classicFocus, classicRaise, classicClose},
 	}
 
 	for _, test := range tests {
@@ -101,7 +103,7 @@ func TestDispatchSyntax(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			want := []string{test.focus, test.close}
+			want := []string{test.focus, test.raise, test.close}
 			if got := dispatches(); !slices.Equal(got, want) {
 				t.Errorf("got %q, want %q", got, want)
 			}
@@ -134,18 +136,22 @@ func TestActivateMinimizedWindow(t *testing.T) {
 		{"lua", luaStatus, numbered, []string{
 			`dispatch hl.dsp.window.move({ workspace = "2", follow = false, window = "address:0xabc" })`,
 			`dispatch hl.dsp.focus({ window = "address:0xabc" })`,
+			`dispatch hl.dsp.window.alter_zorder({ mode = "top", window = "address:0xabc" })`,
 		}},
 		{"hyprlang", classicStatus, numbered, []string{
 			"dispatch movetoworkspacesilent 2,address:0xabc",
 			"dispatch focuswindow address:0xabc",
+			"dispatch alterzorder top,address:0xabc",
 		}},
 		{"named workspace without id", luaStatus, namedNoId, []string{
 			`dispatch hl.dsp.window.move({ workspace = "name:web", follow = false, window = "address:0xabc" })`,
 			`dispatch hl.dsp.focus({ window = "address:0xabc" })`,
+			`dispatch hl.dsp.window.alter_zorder({ mode = "top", window = "address:0xabc" })`,
 		}},
 		{"named workspace", classicStatus, named, []string{
 			"dispatch movetoworkspacesilent name:web,address:0xabc",
 			"dispatch focuswindow address:0xabc",
+			"dispatch alterzorder top,address:0xabc",
 		}},
 	}
 
